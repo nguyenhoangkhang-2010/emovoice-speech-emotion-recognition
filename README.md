@@ -115,7 +115,7 @@ python -m db.seed
 
 | Tệp | Vai trò |
 |---|---|
-| `final_distilhubert_lora_full.pt` | Mô hình chính, `state_dict` dùng cho suy luận và XAI |
+| `best_distilhubert_lora.pt` | Mô hình chính (epoch có Val F1 cao nhất), `state_dict` dùng cho suy luận và XAI |
 | `final_rf_baseline.pkl` | Random Forest (212 đặc trưng) chỉ để đối chiếu |
 | `cremad6_distilhubert_lora.pt` | DistilHuBERT + LoRA huấn luyện trên CREMA-D 6 nhãn (cấu hình `lowlr`, Val F1 69,51%, Val Accuracy 70,08%), chỉ để so sánh với mô hình RAVDESS 8 nhãn |
 
@@ -123,7 +123,7 @@ Chép tập kiểm thử `waveforms_cache.npz` (và `features_212_cache.npz` cho
 
 ```bash
 # mô hình chính: nạp, đánh giá trên 180 mẫu Test, đo độ trễ, ghi DB và đặt làm mô hình đang dùng
-python -m ml.register_model --checkpoint ml/weights/final_distilhubert_lora_full.pt --activate
+python -m ml.register_model --checkpoint ml/weights/best_distilhubert_lora.pt --activate
 # baseline Random Forest (để so sánh, không dùng suy luận chính vì không có attention)
 python -m ml.register_baseline --checkpoint ml/weights/final_rf_baseline.pkl
 # mô hình CREMA-D 6 nhãn (chỉ để so sánh, không đặt làm mô hình đang dùng): cần data/cremad_test.npz (khoảng 236 MB, 1.229 mẫu)
@@ -134,7 +134,7 @@ Mô hình CREMA-D 6 nhãn (trung tính, vui vẻ, buồn bã, tức giận, sợ
 
 Ở trang Phân tích cảm xúc, ô chọn "Đối chiếu với mô hình khác (không bắt buộc)" cho chọn Random Forest, CREMA-D 6 nhãn hoặc cả hai (mặc định không chọn gì). Mô hình được chọn chạy thêm trên cùng đoạn âm thanh và hiện dự đoán cạnh mô hình chính (hai nhãn Êm đềm, Ngạc nhiên để trống ở cột CREMA-D vì mô hình này không có). Kết quả đối chiếu không lưu vào lịch sử và không có biểu đồ XAI; chưa chạy `register_model --labels cremad6` thì mục CREMA-D báo chưa đăng ký.
 
-Với checkpoint bàn giao, lệnh đo được Accuracy 75,00% và Macro F1 73,13% trên tập Test độc lập 180 mẫu (RAVDESS, diễn viên 22–24); 249.353 trên 23.741.321 tham số được huấn luyện (1,05%), dung lượng 90,6 MiB. Độ trễ do máy chạy lệnh đo và ghi kèm thiết bị (CPU chậm hơn nhiều so với GPU).
+Với checkpoint `best_distilhubert_lora.pt`, lệnh đo được Accuracy 73,33% và Macro F1 71,21% trên tập Test độc lập 180 mẫu (RAVDESS, diễn viên 22–24); 249.353 trên 23.741.321 tham số được huấn luyện (1,05%), dung lượng 90,6 MiB. Độ trễ do máy chạy lệnh đo và ghi kèm thiết bị (CPU chậm hơn nhiều so với GPU).
 
 ## 6. Chạy ứng dụng
 
@@ -274,7 +274,7 @@ Khi gặp lỗi, xem lần lượt: (1) thông báo hiện trên giao diện, m�
 |---|---|
 | Thông báo "Mô hình chưa sẵn sàng": *Chưa có mô hình đang dùng...* | Bảng `models` chưa có mô hình đang dùng và không thấy tệp `.pt` ở `MODEL_CHECKPOINT_PATH`. Đặt tệp vào `ml/weights/` rồi chạy `python -m ml.register_model --checkpoint <tệp .pt> --activate` (xem mục 5) |
 | Thông báo "Mô hình chưa sẵn sàng": *Không thấy tệp checkpoint của mô hình đang dùng...* | Bảng `models` còn lưu đường dẫn cũ (ví dụ sau khi chuyển máy hoặc đổi thư mục). Chạy lại `register_model ... --activate` với đường dẫn mới |
-| `Missing key(s)` hoặc `size mismatch` khi nạp checkpoint | Tệp `.pt` không đúng kiến trúc (LoRA r=8 gắn `q_proj`/`v_proj`, đầu phân loại 768→256→8). Dùng đúng tệp `final_distilhubert_lora_full.pt` hoặc `best_distilhubert_lora.pt` của đề tài |
+| `Missing key(s)` hoặc `size mismatch` khi nạp checkpoint | Tệp `.pt` không đúng kiến trúc (LoRA r=8 gắn `q_proj`/`v_proj`, đầu phân loại 768→256→8). Dùng đúng tệp `best_distilhubert_lora.pt` của đề tài |
 | `register_model` báo không thấy tập kiểm thử | Chép `waveforms_cache.npz` (có `X_test`, `y_test`) vào `data/`. Với baseline cần thêm `features_212_cache.npz`, với `--labels cremad6` cần `cremad_test.npz` (có `X`, `y`), đều ở `data/` |
 | `register_baseline` báo số đặc trưng không phải 212 | Tệp `.pkl` không phải Random Forest 212 đặc trưng của đề tài |
 | Trang Mô hình & hiệu năng hoặc Quản lý mô hình AI trống | Chưa đăng ký mô hình nào. Chạy `register_model` (và `register_baseline` nếu muốn so sánh) |
